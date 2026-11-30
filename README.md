@@ -1,5 +1,7 @@
 # Sales & Demand Forecasting
 
+![Demo](docs/demo.gif)
+
 ## 🎯 Problem Statement
 Businesses often struggle with inventory management, staff allocation, and financial planning due to unpredictable sales trends. This project builds a reliable Sales & Demand Forecasting system using the Superstore dataset. It predicts the next 30 days of daily sales using advanced Machine Learning techniques.
 
