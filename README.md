@@ -10,20 +10,28 @@ The project uses the "Sample - Superstore.csv" dataset, which contains store tra
 
 ## 🚀 Approach
 
-1. **Data Preprocessing**: Handled missing values (forward-filled), converted dates properly, and aggregated overall sales to a daily frequency. 
+1. **Data Preprocessing**: Handled missing values (forward-filled), converted dates properly, and aggregated overall sales to a daily frequency, with 0 for days without orders.
 2. **Feature Engineering**: Extracted temporal features (`day`, `month`, `year`, `day_of_week`) and lag features (`lag_1`, `lag_7`) to capture historical momentum.
 3. **Model Training**: 
    - **RandomForestRegressor**: Catches non-linear interactions between dates and lag features.
    - **ARIMA**: A robust statistical baseline for time-series forecasting.
-4. **Evaluation**: MAE and RMSE are computed to ensure prediction reliability.
+4. **Evaluation**: MAE and RMSE on the last 20% of the days, next to a simple baseline (the average sales of that weekday).
 5. **Dashboarding**: A Streamlit app is provided for interactive visualization, segment filtering, and insightful tracking.
 
 ## 📊 Results & Business Impact
 
-**Results**: The ensemble logic reveals patterns related to periodic demand spikes and weekend slumps. You can view the exact evaluation metrics in `outputs/metrics.txt` and the plot in `outputs/forecast_plot.png`.
+**Results** on the test days (average daily sales: $1,576):
+
+| Model | MAE | RMSE |
+|---|---|---|
+| Weekday average (baseline) | 1,603 | 2,574 |
+| Random Forest | 1,661 | 2,470 |
+| ARIMA | 1,825 | 2,522 |
+
+Both models have a lower RMSE than the baseline, but neither beats it on average error yet: daily sales are dominated by a few large orders. Random Forest is scored one day ahead and ARIMA on the whole test period at once. The plot is in `outputs/forecast_plot.png`.
 
 **Business Impact**:
-- **Inventory Planning**: Predict peak dates precisely.
+- **Inventory Planning**: See which days usually sell more.
 - **Staff Allocation**: Optimize operations and warehouse staff based on the 30-day outlook volume.
 - **Budget Forecasting**: Allow finance teams to stabilize expected revenue pipelines accurately.
 - **Risk Reduction**: Anticipate slow periods to act ahead with promotional incentives.

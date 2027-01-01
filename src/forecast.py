@@ -1,23 +1,24 @@
 import pandas as pd
 import numpy as np
 
-def forecast_next_30_days(rf_model, arima_model, last_date, last_sales_history):
+def forecast_next_30_days(rf_model, arima_model, daily_df):
     """
     Predicts the next 30 days of sales using both models.
-    last_sales_history should be a list or array of the last 7 days of actual sales.
+    daily_df is the full daily history with 'date' and 'sales' columns.
     """
+    series = daily_df.set_index('date')['sales'].asfreq('D')
+    last_date = series.index[-1]
     future_dates = [pd.to_datetime(last_date) + pd.Timedelta(days=i) for i in range(1, 31)]
     
     # --- ARIMA FORECAST ---
-    # ARIMA models from statsmodels have a direct `forecast` method
-    arima_preds_raw = arima_model.forecast(steps=30)
-    arima_preds = arima_preds_raw.values if isinstance(arima_preds_raw, pd.Series) else arima_preds_raw
+    # The model was trained on the first 80% of the days: move it to the end of the history first
+    arima_preds = arima_model.apply(series).forecast(steps=30)
     arima_preds = [max(0, p) for p in arima_preds] # no negative sales
     
     # --- RANDOM FOREST FORECAST (Iterative) ---
     rf_preds = []
     # We maintain a running history of sales for lag variables
-    current_history = list(last_sales_history) # needs exactly 7 elements
+    current_history = list(series.tail(7)) # needs exactly 7 elements
     
     for i in range(30):
         # Create features for the target future date
@@ -74,11 +75,8 @@ if __name__ == "__main__":
     data_path = os.path.join(script_dir, '..', 'data', 'superstore.csv')
     daily_df = aggregate_daily_sales(preprocess_data(load_data(data_path)))
     
-    last_date = daily_df['date'].max()
-    last_7_days_sales = daily_df['sales'].tail(7).values
-    
-    print(f"Generating forecast starting from {last_date + pd.Timedelta(days=1)}...")
-    forecast_df = forecast_next_30_days(rf_model, arima_model, last_date, last_7_days_sales)
+    print(f"Generating forecast starting from {daily_df['date'].max() + pd.Timedelta(days=1)}...")
+    forecast_df = forecast_next_30_days(rf_model, arima_model, daily_df)
     
     print(forecast_df.head(10))
     # Optionally save forecast

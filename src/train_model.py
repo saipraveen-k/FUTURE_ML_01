@@ -68,7 +68,7 @@ if __name__ == "__main__":
     print("Training ARIMA...")
     # ARIMA usually takes the raw time series (un-lagged, but for simplicity we use the daily sales series)
     # We use daily_df so index is continuous datetime, ARIMA likes that.
-    series = daily_df.set_index('date')['sales']
+    series = daily_df.set_index('date')['sales'].asfreq('D')
     train_series = series.iloc[:int(len(series)*0.8)]
     arima_model = train_arima(train_series)
     save_model(arima_model, 'arima_model.pkl', os.path.join(script_dir, '..', 'models'))

@@ -83,13 +83,16 @@ if __name__ == "__main__":
     rf_model = joblib.load(os.path.join(script_dir, '..', 'models', 'rf_model.pkl'))
     rf_preds_test = rf_model.predict(X_test)
     
-    # For ARIMA, we need to predict the test window.
-    # The test set indices. ARIMA test predictions:
+    # ARIMA forecasts the whole test window at once, without seeing any of it
     arima_model = joblib.load(os.path.join(script_dir, '..', 'models', 'arima_model.pkl'))
-    arima_preds_test = arima_model.forecast(steps=len(test_df))
+    arima_preds_test = arima_model.predict(start=test_df['date'].iloc[0], end=test_df['date'].iloc[-1])
     
     rf_metrics = evaluate_models(y_test, rf_preds_test, "Random Forest")
     arima_metrics = evaluate_models(y_test, arima_preds_test, "ARIMA")
+    
+    # The simplest useful guess: the usual sales for that day of the week
+    weekday_average = featured_df.iloc[:train_size].groupby('day_of_week')['sales'].mean()
+    baseline_metrics = evaluate_models(y_test, test_df['day_of_week'].map(weekday_average), "Weekday average (baseline)")
     
     # Save Metrics
     metrics_path = os.path.join(script_dir, '..', 'outputs', 'metrics.txt')
@@ -97,12 +100,11 @@ if __name__ == "__main__":
     with open(metrics_path, 'w') as f:
         f.write("MODEL EVALUATION METRICS\n")
         f.write("========================\n")
-        for key, val in rf_metrics.items():
-            f.write(f"{key}: {val}\n")
-        f.write("------------------------\n")
-        for key, val in arima_metrics.items():
-            f.write(f"{key}: {val}\n")
-            
+        f.write("------------------------\n".join(
+            "".join(f"{key}: {val}\n" for key, val in metrics.items())
+            for metrics in (baseline_metrics, rf_metrics, arima_metrics)
+        ))
+        
         insights = generate_business_insights()
         f.write("\n\n" + insights)
     
