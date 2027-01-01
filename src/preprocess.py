@@ -38,9 +38,10 @@ def aggregate_daily_sales(df):
     """
     Aggregates data to calculate daily total sales.
     OUTPUT: DataFrame -> [date, sales] (and renaming 'Order Date' to 'date', 'Sales' to 'sales')
+    Days without orders are kept as 0 sales, so a lag of 7 rows is always 7 days.
     """
     # Group by Date
-    daily_sales = df.groupby('Order Date')['Sales'].sum().reset_index()
+    daily_sales = df.groupby('Order Date')['Sales'].sum().asfreq('D', fill_value=0).reset_index()
     
     # Rename columns to standard format
     daily_sales = daily_sales.rename(columns={'Order Date': 'date', 'Sales': 'sales'})
